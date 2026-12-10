@@ -8,6 +8,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -q "*.zip"
+      - name: Restore signing key
+        env:
+          KS: ${{ secrets.DRIVE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "Missing secret DRIVE_KEYSTORE_B64"; exit 1; fi
+          echo "$KS" | base64 -d > DriveLauncher/app/drive.keystore
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,6 +23,8 @@ jobs:
           gradle-version: '8.7'
       - run: gradle assembleDebug
         working-directory: DriveLauncher
+        env:
+          DRIVE_STORE_PASS: ${{ secrets.DRIVE_STORE_PASS }}
       - name: Read version
         id: ver
         run: |
