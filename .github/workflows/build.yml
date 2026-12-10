@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,7 +17,19 @@ jobs:
           gradle-version: '8.7'
       - run: gradle assembleDebug
         working-directory: DriveLauncher
+      - name: Read version
+        id: ver
+        run: |
+          echo "code=$(grep -oP 'versionCode \K[0-9]+' DriveLauncher/app/build.gradle)" >> $GITHUB_OUTPUT
+          echo "name=$(grep -oP "versionName '\K[^']+" DriveLauncher/app/build.gradle)" >> $GITHUB_OUTPUT
+      - run: cp DriveLauncher/app/build/outputs/apk/debug/app-debug.apk Drive.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Drive-apk
-          path: DriveLauncher/app/build/outputs/apk/debug/app-debug.apk
+          path: Drive.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.code }}
+          name: Drive ${{ steps.ver.outputs.name }}
+          files: Drive.apk
+          make_latest: true
